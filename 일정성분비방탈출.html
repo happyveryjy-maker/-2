@@ -1,0 +1,532 @@
+
+html_content = r"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>비밀의 실험실 — 일정 성분비 법칙 방탈출</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #0f1c3f 0%, #1a2a5e 50%, #0f1c3f 100%);
+    color: #f0f0f0;
+    min-height: 100vh;
+    padding: 24px 16px;
+    line-height: 1.7;
+  }
+  .container { max-width: 880px; margin: 0 auto; }
+  header {
+    text-align: center;
+    padding: 32px 16px;
+    border-bottom: 2px solid #d4af37;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    color: #d4af37;
+    font-size: 2.2em;
+    margin: 0 0 12px;
+    text-shadow: 0 0 18px rgba(212, 175, 55, 0.6);
+  }
+  header p { color: #b8c5e0; font-style: italic; margin: 6px 0; }
+
+  .story {
+    background: rgba(255,255,255,0.06);
+    border-left: 4px solid #d4af37;
+    padding: 18px 22px;
+    margin-bottom: 28px;
+    border-radius: 6px;
+  }
+  .story h2 { color: #d4af37; margin-top: 0; }
+
+  .stage {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(212,175,55,0.35);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 26px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .stage.solved {
+    border-color: #4ade80;
+    box-shadow: 0 0 28px rgba(74, 222, 128, 0.45);
+  }
+  .stage h3 {
+    color: #ffd966;
+    margin-top: 0;
+    font-size: 1.35em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lock-icon { font-size: 1.2em; }
+  .stage.solved .lock-icon::before { content: "🔓"; }
+  .stage:not(.solved) .lock-icon::before { content: "🔒"; }
+
+  .question { font-weight: 600; margin: 14px 0 16px; color: #fff; }
+
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.18);
+    color: #f0f0f0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1em;
+    text-align: left;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .choice:hover:not(:disabled) {
+    background: rgba(212,175,55,0.15);
+    border-color: #d4af37;
+    transform: translateX(4px);
+  }
+  .choice:disabled { cursor: not-allowed; opacity: 0.7; }
+  .choice.correct {
+    background: rgba(74,222,128,0.25);
+    border-color: #4ade80;
+    color: #d6ffe4;
+  }
+  .choice.wrong {
+    background: rgba(239,68,68,0.25);
+    border-color: #ef4444;
+    color: #ffd6d6;
+    animation: shake 0.5s;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+
+  .feedback {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    display: none;
+  }
+  .feedback.show { display: block; animation: fadeIn 0.4s; }
+  .feedback.correct {
+    background: rgba(74,222,128,0.18);
+    border-left: 4px solid #4ade80;
+    color: #d6ffe4;
+  }
+  .feedback.wrong {
+    background: rgba(239,68,68,0.18);
+    border-left: 4px solid #ef4444;
+    color: #ffd6d6;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .hint {
+    background: rgba(239,68,68,0.12);
+    border: 1px dashed #ef4444;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-top: 12px;
+    font-size: 0.92em;
+    color: #ffd6d6;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    background: rgba(0,0,0,0.25);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  th, td {
+    border: 1px solid rgba(212,175,55,0.35);
+    padding: 9px 12px;
+    text-align: center;
+  }
+  th { background: rgba(212,175,55,0.22); color: #ffd966; }
+
+  /* 최종 자물쇠 */
+  .final-lock {
+    background: linear-gradient(135deg, rgba(212,175,55,0.18), rgba(212,175,55,0.06));
+    border: 2px solid #d4af37;
+    border-radius: 14px;
+    padding: 28px;
+    margin-top: 36px;
+    text-align: center;
+  }
+  .final-lock h2 { color: #d4af37; font-size: 1.8em; margin-top: 0; }
+  .progress {
+    margin: 14px 0 20px;
+    font-size: 1em;
+    color: #b8c5e0;
+  }
+  .progress-bar {
+    height: 12px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #d4af37, #ffd966);
+    width: 0%;
+    transition: width 0.5s;
+  }
+
+  .code-input {
+    font-size: 2em;
+    letter-spacing: 0.4em;
+    text-align: center;
+    padding: 14px 18px;
+    width: 100%;
+    max-width: 340px;
+    border: 2px solid #d4af37;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.45);
+    color: #ffd966;
+    font-family: 'Courier New', monospace;
+    margin: 12px 0;
+  }
+  .code-input:focus { outline: none; box-shadow: 0 0 16px rgba(212,175,55,0.6); }
+  .code-input.error { animation: shake 0.5s; border-color: #ef4444; color: #ff8a8a; }
+  .code-input.success { border-color: #4ade80; color: #4ade80; }
+
+  .submit-btn {
+    background: linear-gradient(135deg, #d4af37, #b8941f);
+    color: #0f1c3f;
+    border: none;
+    padding: 13px 32px;
+    font-size: 1.05em;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(212,175,55,0.5); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .final-msg {
+    margin-top: 22px;
+    padding: 20px;
+    border-radius: 10px;
+    display: none;
+  }
+  .final-msg.show { display: block; animation: fadeIn 0.6s; }
+  .final-msg.success {
+    background: rgba(74,222,128,0.18);
+    border: 2px solid #4ade80;
+  }
+  .final-msg.success h3 { color: #4ade80; margin-top: 0; }
+  .final-msg.fail {
+    background: rgba(239,68,68,0.2);
+    border: 2px solid #ef4444;
+  }
+  .final-msg.fail h3 { color: #ef4444; margin-top: 0; }
+
+  /* 화면 전체 빨간 경고 효과 */
+  .alert-flash {
+    position: fixed;
+    inset: 0;
+    background: rgba(239,68,68,0.35);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 9999;
+  }
+  .alert-flash.active { animation: flash 0.6s; }
+  @keyframes flash {
+    0%,100% { opacity: 0; }
+    50% { opacity: 1; }
+  }
+
+  .reset-btn {
+    background: transparent;
+    color: #b8c5e0;
+    border: 1px solid #b8c5e0;
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 12px;
+  }
+  .reset-btn:hover { background: rgba(255,255,255,0.1); }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.6em; }
+    .stage { padding: 16px; }
+    .code-input { font-size: 1.5em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="alert-flash" id="alertFlash"></div>
+
+<div class="container">
+  <header>
+    <h1>🔬 비밀의 실험실 🔬</h1>
+    <p>— 사라진 프루스트 박사의 마지막 메시지 —</p>
+    <p style="color:#d4af37;">[ 일정 성분비 법칙 방탈출 게임 ]</p>
+  </header>
+
+  <div class="story">
+    <h2>📜 배경 스토리</h2>
+    <p>과학 동아리 탐사 도중, 여러분은 100년 전 사라진 화학자 <strong>프루스트 박사</strong>의 비밀 실험실에 발을 들였습니다. 그러나 등 뒤에서 묵직한 문이 잠기는 소리…!</p>
+    <p>책상 위에는 박사의 노트가 놓여 있습니다. <em>"진정한 화학자만이 이 문을 열 수 있다. 5개의 자물쇠를 풀어 최종 코드를 완성하라."</em></p>
+    <p>⏰ 제한 시간: 45분 | 🎯 목표: 5단계 미션을 풀고 최종 4자리 코드를 입력해 탈출하라!</p>
+  </div>
+
+  <!-- 1단계 -->
+  <div class="stage" id="stage1" data-answer="2" data-digit="2">
+    <h3><span class="lock-icon"></span> 🔐 1단계: 첫 번째 자물쇠 — 법칙의 이름</h3>
+    <p class="question">박사의 노트 첫 페이지에 적혀 있다. <br>"화합물을 이루는 성분 원소 사이에는 항상 일정한 <u>질량비</u>가 성립한다. 이 법칙의 이름은 무엇인가?"</p>
+    <div class="choices">
+      <button class="choice" data-num="1">① 질량 보존 법칙</button>
+      <button class="choice" data-num="2">② 일정 성분비 법칙</button>
+      <button class="choice" data-num="3">③ 기체 반응 법칙</button>
+      <button class="choice" data-num="4">④ 배수 비례 법칙</button>
+    </div>
+    <div class="feedback" id="fb1"></div>
+  </div>
+
+  <!-- 2단계 -->
+  <div class="stage" id="stage2" data-answer="3" data-digit="3">
+    <h3><span class="lock-icon"></span> 🧪 2단계: 두 번째 자물쇠 — 물의 질량비</h3>
+    <p class="question">시험관 옆 메모: <br>"수소 1g과 산소 8g이 반응하여 물 9g이 만들어진다. <br>그렇다면 수소 3g을 모두 반응시키려면 산소는 몇 g이 필요한가?"</p>
+    <div class="choices">
+      <button class="choice" data-num="1">① 8g</button>
+      <button class="choice" data-num="2">② 16g</button>
+      <button class="choice" data-num="3">③ 24g</button>
+      <button class="choice" data-num="4">④ 32g</button>
+    </div>
+    <div class="hint">💡 힌트: 수소 : 산소 = 1 : 8 의 비율은 변하지 않는다!</div>
+    <div class="feedback" id="fb2"></div>
+  </div>
+
+  <!-- 3단계 -->
+  <div class="stage" id="stage3" data-answer="2" data-digit="2">
+    <h3><span class="lock-icon"></span> ⚗️ 3단계: 세 번째 자물쇠 — 남는 반응물</h3>
+    <p class="question">박사의 실험 일지: <br>"구리(Cu) 4g과 산소(O) 2g이 반응하여 산화구리(CuO) 5g이 만들어졌다. <br>구리 8g을 산소 3g과 반응시키면 어떤 물질이 몇 g 남는가?"</p>
+    <div class="choices">
+      <button class="choice" data-num="1">① 구리 1g 남음</button>
+      <button class="choice" data-num="2">② 산소 1g 남음</button>
+      <button class="choice" data-num="3">③ 구리 2g 남음</button>
+      <button class="choice" data-num="4">④ 모두 반응함</button>
+    </div>
+    <div class="hint">💡 힌트: 구리 : 산소 = 4 : 1 의 질량비!</div>
+    <div class="feedback" id="fb3"></div>
+  </div>
+
+  <!-- 4단계 -->
+  <div class="stage" id="stage4" data-answer="4" data-digit="4">
+    <h3><span class="lock-icon"></span> 📊 4단계: 네 번째 자물쇠 — 마그네슘의 실험표</h3>
+    <p class="question">실험대 위 표:</p>
+    <table>
+      <tr><th>실험</th><th>마그네슘(g)</th><th>산소(g)</th><th>산화마그네슘(g)</th></tr>
+      <tr><td>1</td><td>3</td><td>2</td><td>5</td></tr>
+      <tr><td>2</td><td>6</td><td>4</td><td>10</td></tr>
+      <tr><td>3</td><td>9</td><td>?</td><td>15</td></tr>
+    </table>
+    <p class="question">실험 3에서 반응한 산소의 질량은?</p>
+    <div class="choices">
+      <button class="choice" data-num="1">① 3g</button>
+      <button class="choice" data-num="2">② 4g</button>
+      <button class="choice" data-num="3">③ 5g</button>
+      <button class="choice" data-num="4">④ 6g</button>
+    </div>
+    <div class="feedback" id="fb4"></div>
+  </div>
+
+  <!-- 5단계 -->
+  <div class="stage" id="stage5" data-answer="4" data-digit="4">
+    <h3><span class="lock-icon"></span> 🔥 5단계: 마지막 자물쇠 — 황화철의 비밀</h3>
+    <p class="question">박사의 마지막 메모: <br>"철(Fe)과 황(S)은 7 : 4의 질량비로 반응하여 황화철(FeS)을 만든다. <br>철 21g과 황 16g을 반응시켰을 때, 만들어지는 황화철의 질량은?"</p>
+    <div class="choices">
+      <button class="choice" data-num="1">① 28g</button>
+      <button class="choice" data-num="2">② 30g</button>
+      <button class="choice" data-num="3">③ 32g</button>
+      <button class="choice" data-num="4">④ 33g</button>
+    </div>
+    <div class="hint">💡 힌트: 철 21g과 모두 반응하는 황의 양은? 남는 황은 황화철에 포함되지 않는다!</div>
+    <div class="feedback" id="fb5"></div>
+  </div>
+
+  <!-- 최종 자물쇠 -->
+  <div class="final-lock">
+    <h2>🗝️ 최종 출입문 — 4자리 탈출 코드</h2>
+    <p>5개의 자물쇠를 모두 풀면, 각 단계에서 얻은 숫자가 모여 최종 코드가 됩니다.</p>
+    <div class="progress">
+      해결한 자물쇠: <strong id="solvedCount">0</strong> / 5
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <p style="color:#ffd966; font-weight:600;">아래에 5자리 코드를 입력하세요 (예: 12345)</p>
+    <div>
+      <input type="text" id="codeInput" class="code-input" maxlength="5" placeholder="_____" inputmode="numeric" autocomplete="off">
+    </div>
+    <button class="submit-btn" id="submitBtn">🔓 탈출 시도</button>
+    <button class="reset-btn" id="resetBtn">🔄 게임 초기화</button>
+
+    <div class="final-msg" id="finalMsg"></div>
+  </div>
+
+  <footer style="text-align:center; margin-top:36px; color:#7d8aa8; font-size:0.9em;">
+    중학교 3학년 과학 1단원 · 일정 성분비 법칙 학습용 방탈출 게임
+  </footer>
+</div>
+
+<script>
+  // 해설 (정답 클릭 시 표시)
+  const explanations = {
+    1: "✅ 정답! 화합물에서 성분 원소의 질량비가 항상 일정하다는 법칙은 <strong>일정 성분비 법칙</strong>(프루스트의 법칙)입니다. 획득 숫자: <strong>2</strong>",
+    2: "✅ 정답! 수소 : 산소 = 1 : 8 이므로, 수소 3g과 반응하는 산소는 3 × 8 = <strong>24g</strong>. 획득 숫자: <strong>3</strong>",
+    3: "✅ 정답! 구리 : 산소 = 4 : 1. 구리 8g과 반응하는 산소는 2g이므로 산소 3g - 2g = <strong>산소 1g이 남는다</strong>. 획득 숫자: <strong>2</strong>",
+    4: "✅ 정답! 마그네슘 : 산소 = 3 : 2. 마그네슘 9g과 반응하는 산소는 9 × (2/3) = <strong>6g</strong>. 획득 숫자: <strong>4</strong>",
+    5: "✅ 정답! 철 21g과 반응할 황은 21 × (4/7) = 12g. 만들어지는 황화철 = 21 + 12 = <strong>33g</strong> (남은 황 4g은 포함 X). 획득 숫자: <strong>4</strong>"
+  };
+
+  // 오답 메시지
+  const wrongMessages = {
+    1: "❌ 다시 생각해봐! 박사가 발견한 법칙은 '질량비'에 관한 것이다.",
+    2: "❌ 비례식이 틀렸다! 수소 : 산소 = 1 : 8 이다.",
+    3: "❌ 먼저 구리와 산소의 질량비를 정확히 계산해보자.",
+    4: "❌ 마그네슘 : 산소 비율을 표에서 확인해봐!",
+    5: "❌ 황이 모두 반응하는지 확인하라. 반응하지 않은 황의 질량은 황화철에 포함되지 않는다!"
+  };
+
+  const correctCode = "23244";
+  const solved = { 1:false, 2:false, 3:false, 4:false, 5:false };
+
+  // 화면 빨간 경고 효과
+  function flashAlert() {
+    const flash = document.getElementById('alertFlash');
+    flash.classList.remove('active');
+    void flash.offsetWidth; // 리플로우
+    flash.classList.add('active');
+  }
+
+  // 진행 상황 업데이트
+  function updateProgress() {
+    const count = Object.values(solved).filter(Boolean).length;
+    document.getElementById('solvedCount').textContent = count;
+    document.getElementById('progressFill').style.width = (count * 20) + '%';
+  }
+
+  // 각 단계 선택지 처리
+  document.querySelectorAll('.stage').forEach(stage => {
+    const stageId = stage.id;
+    const stageNum = parseInt(stageId.replace('stage', ''));
+    const correctAns = stage.dataset.answer;
+    const choices = stage.querySelectorAll('.choice');
+    const feedback = document.getElementById('fb' + stageNum);
+
+    choices.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (solved[stageNum]) return; // 이미 풀었으면 무시
+
+        const picked = btn.dataset.num;
+
+        if (picked === correctAns) {
+          // 정답
+          btn.classList.add('correct');
+          choices.forEach(b => b.disabled = true);
+          stage.classList.add('solved');
+          feedback.className = 'feedback show correct';
+          feedback.innerHTML = explanations[stageNum];
+          solved[stageNum] = true;
+          updateProgress();
+        } else {
+          // 오답
+          btn.classList.add('wrong');
+          feedback.className = 'feedback show wrong';
+          feedback.innerHTML = wrongMessages[stageNum];
+          flashAlert();
+          // 진동 (지원되는 기기에서만)
+          if (navigator.vibrate) navigator.vibrate(200);
+          // 1.2초 후 wrong 표시 제거하여 재도전 가능
+          setTimeout(() => {
+            btn.classList.remove('wrong');
+            btn.disabled = false;
+          }, 1200);
+          btn.disabled = true;
+        }
+      });
+    });
+  });
+
+  // 최종 코드 입력 처리
+  const codeInput = document.getElementById('codeInput');
+  const submitBtn = document.getElementById('submitBtn');
+  const finalMsg = document.getElementById('finalMsg');
+
+  // 숫자만 입력 허용
+  codeInput.addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    codeInput.classList.remove('error', 'success');
+  });
+
+  submitBtn.addEventListener('click', () => {
+    const input = codeInput.value.trim();
+
+    if (input.length !== 5) {
+      finalMsg.className = 'final-msg show fail';
+      finalMsg.innerHTML = '<h3>⚠️ 입력 오류</h3><p>5자리 숫자를 모두 입력해주세요.</p>';
+      codeInput.classList.add('error');
+      flashAlert();
+      return;
+    }
+
+    if (input === correctCode) {
+      // 정답!
+      codeInput.classList.remove('error');
+      codeInput.classList.add('success');
+      finalMsg.className = 'final-msg show success';
+      finalMsg.innerHTML = `
+        <h3>🎉 탈출 성공! 🎉</h3>
+        <p>철컥— 문이 열리며 박사의 마지막 메시지가 들려옵니다.</p>
+        <p style="font-style:italic; color:#d6ffe4;">"훌륭하다, 어린 화학자여. 자연은 언제나 정해진 비율로 결합한다네. 이것이 바로 <strong>일정 성분비 법칙</strong>의 위대함이지. 자네는 진정한 과학자다!"</p>
+        <p style="margin-top:14px;">🏆 모든 미션 완료! 🏆</p>
+      `;
+      submitBtn.disabled = true;
+      // 축하 효과 - 컨테이너에 그림자 효과
+      document.body.style.background = 'linear-gradient(135deg, #0f3f1c 0%, #1a5e2a 50%, #0f3f1c 100%)';
+    } else {
+      // 오답
+      codeInput.classList.add('error');
+      finalMsg.className = 'final-msg show fail';
+      const solvedCount = Object.values(solved).filter(Boolean).length;
+      let hintText = '';
+      if (solvedCount < 5) {
+        hintText = `<p>아직 풀지 못한 자물쇠가 있다! (${solvedCount}/5 해결)<br>모든 단계를 먼저 풀어보자.</p>`;
+      } else {
+        hintText = '<p>코드가 틀렸다. 각 단계의 "획득 숫자"를 순서대로 다시 확인하라!</p>';
+      }
+      finalMsg.innerHTML = '<h3>🚨 경보! 잘못된 코드 🚨</h3>' + hintText;
+      flashAlert();
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+      // 입력칸 흔들기 후 초기화 옵션
+      setTimeout(() => {
+        codeInput.classList.remove('error');
+      }, 800);
+    }
+  });
+
+  // 엔터 키로 제출
+  codeInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') submitBtn.click();
+  });
+
+  // 초기화 버튼
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (confirm('정말 처음부터 다시 시작하시겠습니까?')) {
+      location.reload();
+    }
+  });
+</script>
+
+</body>
+</html>
